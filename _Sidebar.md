@@ -7,6 +7,7 @@
 ### Tableau File Formats
 - [File Formats (.twb/.twbx/.hyper)](Tableau-File-Formats)
 - [Workbook XML Schema](Workbook-XML-Schema)
+- [Visualization XML Reference](Visualization-XML-Reference)
 
 ### Working with Workbooks
 - [Opening and Inspecting Workbooks](Opening-and-Inspecting-Workbooks)

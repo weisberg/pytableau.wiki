@@ -11,6 +11,7 @@
 ### Formats & Structure
 - **[Tableau File Formats](Tableau-File-Formats)** — `.twb`, `.twbx`, `.hyper`, `.tds` explained
 - **[Workbook XML Schema](Workbook-XML-Schema)** — Internal XML structure: datasources, fields, worksheets, dashboards
+- **[Visualization XML Reference](Visualization-XML-Reference)** — Marks, encodings, shelves, filters, styles, tooltips, dashboard zones, actions
 
 ### Core API
 - **[Opening and Inspecting Workbooks](Opening-and-Inspecting-Workbooks)** — `Workbook.open()`, catalog, diff, complexity, lineage
