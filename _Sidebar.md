@@ -1,0 +1,33 @@
+## pytableau Wiki
+
+**[Home](Home)**
+
+---
+
+### Tableau File Formats
+- [File Formats (.twb/.twbx/.hyper)](Tableau-File-Formats)
+- [Workbook XML Schema](Workbook-XML-Schema)
+
+### Working with Workbooks
+- [Opening and Inspecting Workbooks](Opening-and-Inspecting-Workbooks)
+- [Datasources and Connections](Datasources-and-Connections)
+- [Calculated Fields and Formulas](Calculated-Fields-and-Formulas)
+
+### Data and Extracts
+- [Extract Management (.hyper)](Extract-Management)
+- [Build API](Build-API)
+
+### Governance and Quality
+- [Governance and Linting](Governance-and-Linting)
+- [Testing Plugin](Testing-Plugin)
+
+### Fleet and Automation
+- [Fleet Operations](Fleet-Operations)
+- [Transactions and Agent Ergonomics](Transactions-and-Agent-Ergonomics)
+
+### Reference
+- [CLI Reference](CLI-Reference)
+
+---
+
+**v2.0** · [PyPI](https://pypi.org/project/pytableau/) · [Issues](https://github.com/weisberg/pytableau/issues)
