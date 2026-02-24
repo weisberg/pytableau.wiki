@@ -22,8 +22,9 @@ All patterns in this page are derived from the real-world sample workbooks in `s
 12. [Dashboard zones](#dashboard-zones)
 13. [Dashboard actions](#dashboard-actions)
 14. [Color palettes](#color-palettes)
-15. [Composition rules — how the pieces fit together](#composition-rules)
-16. [Reading and mutating with pytableau](#reading-and-mutating-with-pytableau)
+15. [Chart type reference](#chart-type-reference)
+16. [Composition rules — how the pieces fit together](#composition-rules)
+17. [Reading and mutating with pytableau](#reading-and-mutating-with-pytableau)
 
 ---
 
@@ -837,7 +838,878 @@ wb.save_as("branded.twbx")
 
 ---
 
-## Composition rules
+## Chart type reference
+
+Every chart type in Tableau is a combination of a mark class, shelf configuration, and encodings — there is no separate "chart type" attribute in the XML. The table below maps each chart type to its XML recipe, followed by detailed entries for each group.
+
+### Quick-reference table
+
+| Chart Type | Mark class | Rows | Cols | Key encodings | Panes |
+|---|---|---|---|---|---|
+| Text Table (Crosstab) | `Text` | Dimensions | Dimensions | `<text>` measure | 1 |
+| Highlight Table | `Square` | Dimensions | Dimensions | `<color>` measure | 1 |
+| Heat Map | `Square` | Dimension | Dimension | `<color>` + `<size>` measure | 1 |
+| Horizontal Bar Chart | `Bar` | Dimension | Measure | optional `<color>` | 1 |
+| Stacked Bar Chart | `Bar` | Measure | Dimension | `<color>` dimension (stacks) | 1 |
+| Side-by-Side Bar Chart | `Bar` | Dimension | Dimension + Measure | `<color>` dimension | 1 |
+| Line Chart (Continuous) | `Line` | Measure | Continuous date | optional `<color>` | 1 |
+| Line Chart (Discrete) | `Line` | Measure | Discrete date | optional `<color>` | 1 |
+| Dual-Line (Non-Synchronized) | `Line` | 2 Measures | Date | — | 2 (unsynchronized) |
+| Area Chart (Continuous) | `Area` | Measure | Continuous date | optional `<color>` | 1 |
+| Area Chart (Discrete) | `Area` | Measure | Discrete date | optional `<color>` | 1 |
+| Symbol Map | `Circle` / `Shape` | Lat | Lon | `<size>`, `<color>` | 1 |
+| Filled Map (Choropleth) | `Multipolygon` | Lat | Lon | `<geometry>`, `<color>` | 1 |
+| Scatter Plot | `Circle` | Measure | Measure | `<color>`, `<size>` | 1 |
+| Histogram | `Bar` | Count/Measure | Binned dimension | — | 1 |
+| Box-and-Whisker Plot | `Circle` | Measure (disagg.) | Dimension | — | 1 |
+| Circle View | `Circle` | Measure | Dimension | optional `<color>` | 1 |
+| Side-by-Side Circle View | `Circle` | Measure | Dimension + Dimension | `<color>` | 1 |
+| Pie Chart | `Pie` | *(empty)* | Measure | `<color>` dim, `<wedge-size>` measure | 1 |
+| Treemap | `Square` | *(empty)* | *(empty)* | `<size>` + `<color>` measure | 1 |
+| Packed Bubbles | `Circle` | *(empty)* | *(empty)* | `<size>` measure, `<color>` dim | 1 |
+| Gantt Chart | `GanttBar` | Dimension | Date (start) | `<size>` = duration | 1 |
+| Bullet Graph | `Bar` + `Circle` | Measure | Dimension | reference lines | 2 |
+| Dual Combination Chart | `Bar` + `Line` | 2 Measures | Date/Dim | `<color>` | 2 |
+| Donut Chart | `Pie` (×2) | *(empty)* | 2 Measures | `<color>`, `<wedge-size>` | 2 |
+| Waterfall Chart | `GanttBar` | Measure | Dimension | calculated base field | 1 |
+| Pareto Chart | `Bar` + `Line` | 2 Measures | Dimension | cumulative % calc | 2 |
+| Lollipop Chart | `GanttBar` + `Circle` | 2 Measures | Dimension | — | 2 |
+| Word Cloud | `Text` | *(empty)* | *(empty)* | `<size>` measure, `<text>` dim | 1 |
+| Radar / Spider Chart | `Line` + path calc | Measure | Computed angle | path LOD | 1+ |
+| Sankey Diagram | `Line` + path calc | *(path field)* | *(path field)* | Bezier calc fields | 1 |
+| Motion Chart | any + Pages shelf | Measure | Dimension | `<pages>` date/dim | 1 |
+
+---
+
+### Tables
+
+#### Text Table (Crosstab)
+
+Dimensions on both shelves; a `<text>` encoding for the measure being displayed.
+
+```xml
+<rows>[ds].[none:Category:nk]</rows>
+<cols>[ds].[yr:Order Date:ok]</cols>
+
+<pane>
+  <mark class='Text' />
+  <encodings>
+    <text    column='[ds].[sum:Revenue:qk]' />
+    <tooltip column='[ds].[sum:Revenue:qk]' />
+  </encodings>
+</pane>
+```
+
+#### Highlight Table
+
+Same shelf structure as a text table. Uses `Square` marks with `<color>` so cell background shows a gradient, and optionally `<text>` to also print the value.
+
+```xml
+<rows>[ds].[none:Sub-Category:nk]</rows>
+<cols>[ds].[yr:Order Date:ok]</cols>
+
+<pane>
+  <mark class='Square' />
+  <encodings>
+    <color  column='[ds].[sum:Revenue:qk]' />
+    <text   column='[ds].[sum:Revenue:qk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='size' value='1.0' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Heat Map
+
+Like a highlight table but `<size>` encodes a second measure so cells have variable area. Commonly used with two dimensions.
+
+```xml
+<rows>[ds].[none:Region:nk]</rows>
+<cols>[ds].[none:Category:nk]</cols>
+
+<pane>
+  <mark class='Square' />
+  <encodings>
+    <color column='[ds].[sum:Profit:qk]' />
+    <size  column='[ds].[sum:Revenue:qk]' />
+    <text  column='[ds].[sum:Revenue:qk]' />
+  </encodings>
+</pane>
+```
+
+---
+
+### Bar charts
+
+#### Horizontal Bar Chart
+
+Dimension on Rows, measure on Cols produces horizontal bars. Swapping them produces vertical bars.
+
+```xml
+<rows>[ds].[none:Region:nk]</rows>
+<cols>[ds].[sum:Revenue:qk]</cols>
+
+<pane>
+  <mark class='Bar' />
+  <encodings>
+    <color   column='[ds].[none:Region:nk]' />
+    <tooltip column='[ds].[sum:Revenue:qk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='size' value='0.65' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Stacked Bar Chart
+
+The `<color>` encoding determines the stacking dimension. Tableau automatically stacks bars when a dimension is placed on color.
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<cols>[ds].[none:Order Date:ok]</cols>
+
+<pane>
+  <mark class='Bar' />
+  <encodings>
+    <!-- Color encoding = stacking key -->
+    <color column='[ds].[none:Segment:nk]' />
+  </encodings>
+</pane>
+```
+
+#### Side-by-Side Bar Chart
+
+Two dimensions on the same shelf (one as the outer header, one as the inner grouping) with a measure on the opposite shelf.
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<!-- Two dimensions on Cols creates side-by-side groups -->
+<cols>([ds].[none:Region:nk] + [ds].[none:Category:nk])</cols>
+
+<pane>
+  <mark class='Bar' />
+  <encodings>
+    <color column='[ds].[none:Category:nk]' />
+  </encodings>
+</pane>
+```
+
+---
+
+### Line and area charts
+
+#### Line Chart (Continuous)
+
+A continuous (green-pill) date on one axis produces a connected line with a true time axis. The field reference uses truncation aggregations like `tdy:` (day), `tmn:` (month), `tyr:` (year).
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<cols>[ds].[tdy:Order Date:ok]</cols>   <!-- continuous day truncation -->
+
+<pane>
+  <mark class='Line' />
+  <style>
+    <style-rule element='mark'>
+      <format attr='line-interpolation' value='linear' />
+      <format attr='mark-color' value='#4e79a7' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Line Chart (Discrete)
+
+A discrete (blue-pill) date creates headers rather than a continuous axis. The field reference uses exact date-part functions like `yr:`, `my:` (month-year), or `none:` for a specific date value.
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<cols>[ds].[yr:Order Date:ok]</cols>    <!-- discrete year → column headers -->
+
+<pane>
+  <mark class='Line' />
+</pane>
+```
+
+**Key difference in XML:** continuous dates use truncation aggregations (`tdy`, `tmn`, `tyr`); discrete dates use date-part functions (`yr`, `my`, `qr`). Tableau renders them fundamentally differently — continuous produces an axis, discrete produces headers.
+
+#### Dual-Line Chart (Non-Synchronized)
+
+Two Line panes with different y-axes. Critically, the axes are **not** synchronized — each has its own independent range. To prevent Tableau from synchronizing them, omit the `synchronized='true'` attribute on the axis encoding.
+
+```xml
+<rows>([ds].[sum:Revenue:qk] + [ds].[sum:Units Sold:qk])</rows>
+<cols>[ds].[tdy:Order Date:ok]</cols>
+
+<panes>
+  <!-- Primary pane — implicitly owns first rows measure -->
+  <pane>
+    <mark class='Line' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='mark-color' value='#4e79a7' />
+      </style-rule>
+    </style>
+  </pane>
+
+  <!-- Secondary pane — independent axis (no synchronized attribute) -->
+  <pane id='1' y-axis-name='[ds].[sum:Units Sold:qk]' y-index='1'>
+    <mark class='Line' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='mark-color' value='#f28e2b' />
+      </style-rule>
+    </style>
+  </pane>
+</panes>
+```
+
+Compare with a **synchronized** dual axis (e.g., Dual Combination Chart below), which adds `synchronized='true'` to the axis style-rule.
+
+#### Area Chart (Continuous / Discrete)
+
+Identical shelf logic to line charts; only the mark class changes. Stacked areas use a `<color>` encoding.
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<cols>[ds].[tdy:Order Date:ok]</cols>
+
+<pane>
+  <mark class='Area' />
+  <encodings>
+    <!-- Color encoding stacks the areas by segment -->
+    <color column='[ds].[none:Segment:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='mark-transparency' value='180' />
+      <format attr='line-interpolation' value='linear' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+For a discrete area chart, change the Cols field to `[ds].[yr:Order Date:ok]` (blue pill date).
+
+---
+
+### Maps
+
+#### Symbol Map
+
+Latitude on Rows, Longitude on Cols (both auto-generated by Tableau). Mark class is `Circle` or `Shape`. Size and color encode data values.
+
+```xml
+<rows>[ds].[Latitude (generated)]</rows>
+<cols>[ds].[Longitude (generated)]</cols>
+
+<pane>
+  <mark class='Circle' />
+  <encodings>
+    <color  column='[ds].[none:Region:nk]' />
+    <size   column='[ds].[sum:Revenue:qk]' />
+    <detail column='[ds].[none:City:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='mark-transparency' value='180' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Filled Map (Choropleth)
+
+Uses `Multipolygon` marks with a `<geometry>` encoding pointing to the auto-generated geometry column. The `<color>` encoding fills each polygon.
+
+```xml
+<rows>[ds].[Latitude (generated)]</rows>
+<cols>[ds].[Longitude (generated)]</cols>
+
+<pane>
+  <mark class='Multipolygon' />
+  <mark-sizing mark-sizing-setting='marks-scaling-off' />
+  <encodings>
+    <geometry column='[ds].[Geometry (generated)]' />
+    <color    column='[ds].[sum:Revenue:qk]' />
+    <text     column='[ds].[none:State:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='has-stroke'   value='true' />
+      <format attr='stroke-color' value='#ffffff' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+---
+
+### Scatter, circle, and distribution charts
+
+#### Scatter Plot
+
+Two measures — one on Rows, one on Cols. `Circle` or `Shape` marks. Color and size encode additional dimensions.
+
+```xml
+<rows>[ds].[sum:Profit:qk]</rows>
+<cols>[ds].[sum:Revenue:qk]</cols>
+
+<pane>
+  <mark class='Circle' />
+  <encodings>
+    <color  column='[ds].[none:Category:nk]' />
+    <size   column='[ds].[cnt:Orders:qk]' />
+    <detail column='[ds].[none:Sub-Category:nk]' />
+  </encodings>
+</pane>
+```
+
+#### Histogram
+
+A binned dimension (created with `BIN()` in a calculated field) on one shelf; a count measure on the other. Looks like a bar chart but the Cols field is an ordinal bin, not a free dimension.
+
+```xml
+<!-- Calculated field: [Profit Bin] = INT([Profit] / 100) * 100 -->
+
+<rows>[ds].[cnt:Orders:qk]</rows>
+<cols>[ds].[none:Profit Bin:ok]</cols>   <!-- ordinal bin field -->
+
+<pane>
+  <mark class='Bar' />
+  <style>
+    <style-rule element='mark'>
+      <format attr='size' value='1.0' />   <!-- fill gaps between bars -->
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Box-and-Whisker Plot
+
+Uses `Circle` marks with **aggregation turned off** (individual marks per row). The box/whisker rendering is a Tableau-computed overlay — it is not stored as separate XML elements. The key setting is disaggregating the measure so each row is a separate mark.
+
+```xml
+<rows>[ds].[none:Profit:qk]</rows>    <!-- note: none: not sum: — disaggregated -->
+<cols>[ds].[none:Category:nk]</cols>
+
+<pane>
+  <mark class='Circle' />
+  <style>
+    <style-rule element='mark'>
+      <format attr='size' value='0.3' />
+      <format attr='mark-transparency' value='150' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+To enable box-plot rendering, Tableau adds a `<reference-line>` for the box bounds — but visually the boxes/whiskers appear as computed decoration on top of the disaggregated Circle marks.
+
+#### Circle View
+
+A dimension on one shelf, a measure on the other, with `Circle` marks. Unlike a bar chart, there is no bar length — each circle sits at its value position.
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<cols>[ds].[none:Category:nk]</cols>
+
+<pane>
+  <mark class='Circle' />
+  <encodings>
+    <color column='[ds].[none:Category:nk]' />
+  </encodings>
+</pane>
+```
+
+#### Side-by-Side Circle View
+
+Two dimensions on one shelf creates side-by-side groupings. The same as a side-by-side bar chart but with `Circle` marks.
+
+```xml
+<rows>[ds].[sum:Revenue:qk]</rows>
+<cols>([ds].[none:Region:nk] + [ds].[none:Category:nk])</cols>
+
+<pane>
+  <mark class='Circle' />
+  <encodings>
+    <color column='[ds].[none:Category:nk]' />
+  </encodings>
+</pane>
+```
+
+---
+
+### Pie and donut
+
+#### Pie Chart
+
+`Pie` mark with empty Rows. The measure goes on Cols (which controls the total size of each pie when there are multiple). `<wedge-size>` encodes the measure that determines slice angle; `<color>` determines the segment dimension.
+
+```xml
+<rows />
+<cols>[ds].[sum:Revenue:qk]</cols>   <!-- omit for a single pie; add measure for small multiples -->
+
+<pane>
+  <mark class='Pie' />
+  <mark-sizing mark-sizing-setting='marks-scaling-off' />
+  <encodings>
+    <color      column='[ds].[none:Category:nk]' />
+    <wedge-size column='[ds].[sum:Revenue:qk]' />
+    <text       column='[ds].[attr:Category:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='size'              value='1.5' />
+      <format attr='mark-labels-show'  value='true' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Donut Chart
+
+A donut is two Pie panes on a dual axis: the outer pane renders the colored segments; the inner pane renders a single white (or background-colored) filled circle to create the hole. The inner pane uses a constant calculated field for its `<wedge-size>` to make one full-circle slice.
+
+```xml
+<!-- Calculated field: [Donut Center] = MIN(1) — always returns 1, single white slice -->
+
+<rows />
+<cols>([ds].[sum:Revenue:qk] + [ds].[none:Donut Center:qk])</cols>
+
+<panes>
+  <!-- Outer ring: colored segments -->
+  <pane>
+    <mark class='Pie' />
+    <mark-sizing mark-sizing-setting='marks-scaling-off' />
+    <encodings>
+      <color      column='[ds].[none:Category:nk]' />
+      <wedge-size column='[ds].[sum:Revenue:qk]' />
+      <text       column='[ds].[attr:Category:nk]' />
+    </encodings>
+    <style>
+      <style-rule element='mark'>
+        <format attr='size' value='1.8' />
+      </style-rule>
+    </style>
+  </pane>
+
+  <!-- Inner circle: solid white to create the hole -->
+  <pane id='1' x-axis-name='[ds].[none:Donut Center:qk]' x-index='1'>
+    <mark class='Pie' />
+    <mark-sizing mark-sizing-setting='marks-scaling-off' />
+    <encodings>
+      <wedge-size column='[ds].[none:Donut Center:qk]' />
+    </encodings>
+    <style>
+      <style-rule element='mark'>
+        <format attr='size'       value='0.9' />
+        <format attr='mark-color' value='#ffffff' />   <!-- matches background color -->
+      </style-rule>
+    </style>
+  </pane>
+</panes>
+```
+
+---
+
+### Spatial / layout marks
+
+#### Treemap
+
+Both shelves are empty. `Square` marks tile automatically based on `<size>`. `<color>` adds a second data dimension.
+
+```xml
+<rows />
+<cols />
+
+<pane>
+  <mark class='Square' />
+  <encodings>
+    <size   column='[ds].[sum:Revenue:qk]' />
+    <color  column='[ds].[sum:Profit:qk]' />
+    <text   column='[ds].[none:Sub-Category:nk]' />
+    <detail column='[ds].[none:Category:nk]' />
+  </encodings>
+</pane>
+```
+
+#### Packed Bubbles
+
+Like a treemap but with `Circle` marks. Both shelves empty; `<size>` determines bubble area; `<color>` and `<detail>` segment the bubbles.
+
+```xml
+<rows />
+<cols />
+
+<pane>
+  <mark class='Circle' />
+  <encodings>
+    <size   column='[ds].[sum:Revenue:qk]' />
+    <color  column='[ds].[none:Category:nk]' />
+    <label  column='[ds].[none:Sub-Category:nk]' />
+    <detail column='[ds].[none:Sub-Category:nk]' />
+  </encodings>
+</pane>
+```
+
+#### Word Cloud
+
+`Text` marks with empty shelves. `<size>` encodes a frequency/measure (makes high-value words larger); `<text>` encodes the word dimension; `<color>` optional.
+
+```xml
+<rows />
+<cols />
+
+<pane>
+  <mark class='Text' />
+  <encodings>
+    <text  column='[ds].[none:Keyword:nk]' />
+    <size  column='[ds].[cnt:Mentions:qk]' />
+    <color column='[ds].[none:Category:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='mark-labels-show' value='true' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+---
+
+### Timeline charts
+
+#### Gantt Chart
+
+`GanttBar` marks with a date (start) on Cols, the resource/item on Rows. The `<size>` encoding controls bar length (duration). This is typically a calculated field: `DATEDIFF('day', [Start Date], [End Date])`.
+
+```xml
+<rows>[ds].[none:Task:nk]</rows>
+<cols>[ds].[none:Start Date:ok]</cols>
+
+<pane>
+  <mark class='GanttBar' />
+  <encodings>
+    <size  column='[ds].[none:Duration Days:qk]' />  <!-- calc: DATEDIFF -->
+    <color column='[ds].[none:Status:nk]' />
+  </encodings>
+</pane>
+```
+
+#### Waterfall Chart
+
+Uses `GanttBar` marks where bars originate from a **running sum base** rather than zero. Requires two calculated fields: one for the running total (the bar's starting position) and one for the individual segment value (the bar's length).
+
+```xml
+<!-- Calc 1: [Running Total] = RUNNING_SUM(SUM([Value])) - SUM([Value])
+     Calc 2: [Bar Size]      = SUM([Value])  (positive = upward, negative = downward) -->
+
+<rows>([ds].[usr:Running Total:qk] + [ds].[usr:Bar Size:qk])</rows>
+<cols>[ds].[none:Step:nk]</cols>
+
+<panes>
+  <!-- Primary pane: transparent base bars (invisible foundation) -->
+  <pane>
+    <mark class='GanttBar' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='mark-transparency' value='0' />   <!-- invisible -->
+      </style-rule>
+    </style>
+  </pane>
+
+  <!-- Secondary pane: colored segment bars -->
+  <pane id='1' y-axis-name='[ds].[usr:Bar Size:qk]' y-index='1'>
+    <mark class='GanttBar' />
+    <encodings>
+      <color column='[ds].[none:IsPositive:nk]' />   <!-- calc: SUM([Value]) >= 0 -->
+    </encodings>
+  </pane>
+</panes>
+```
+
+---
+
+### Multi-pane / dual-axis charts
+
+#### Dual Combination Chart (Bar + Line)
+
+Two measures on Rows, two panes with different mark types. Optionally synchronized.
+
+```xml
+<rows>([ds].[sum:Revenue:qk] + [ds].[sum:Profit Margin:qk])</rows>
+<cols>[ds].[tdy:Order Date:ok]</cols>
+
+<panes>
+  <!-- Primary: Bar for Revenue -->
+  <pane>
+    <mark class='Bar' />
+    <encodings>
+      <color column='[ds].[none:Category:nk]' />
+    </encodings>
+  </pane>
+
+  <!-- Secondary: Line for Profit Margin, synchronized axis -->
+  <pane id='1' y-axis-name='[ds].[sum:Profit Margin:qk]' y-index='1'>
+    <mark class='Line' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='mark-color' value='#e15759' />
+      </style-rule>
+    </style>
+  </pane>
+</panes>
+
+<!-- To synchronize the axes, add to worksheet-level style: -->
+<style>
+  <style-rule element='axis'>
+    <encoding attr='space'
+              field='[ds].[sum:Profit Margin:qk]'
+              field-type='quantitative'
+              synchronized='true'
+              type='space' />
+  </style-rule>
+</style>
+```
+
+#### Bullet Graph
+
+A dual-axis chart: the primary pane shows a `Bar` for the actual value; the secondary shows a `Circle` or `Line` for the target. Reference lines/bands encode the performance ranges (poor/satisfactory/good).
+
+```xml
+<rows>([ds].[sum:Actual Revenue:qk] + [ds].[sum:Target Revenue:qk])</rows>
+<cols>[ds].[none:Region:nk]</cols>
+
+<panes>
+  <!-- Primary: thin bar = actual value -->
+  <pane>
+    <mark class='Bar' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='size'       value='0.35' />
+        <format attr='mark-color' value='#222222' />
+      </style-rule>
+    </style>
+  </pane>
+
+  <!-- Secondary: circle/line = target marker -->
+  <pane id='1' y-axis-name='[ds].[sum:Target Revenue:qk]' y-index='1'>
+    <mark class='Circle' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='size'       value='0.6' />
+        <format attr='mark-color' value='#cc0000' />
+      </style-rule>
+    </style>
+    <!-- Reference bands for poor/ok/good regions -->
+    <reference-line axis-column='[ds].[sum:Target Revenue:qk]'
+                    formula='constant'
+                    id='band0'
+                    scope='per-cell'
+                    type='band'
+                    value-column='[ds].[avg:Good Threshold:qk]' />
+  </pane>
+</panes>
+```
+
+#### Pareto Chart
+
+A dual-axis chart: the primary pane uses `Bar` for individual counts (sorted descending); the secondary pane uses `Line` for a cumulative percentage calculated field.
+
+```xml
+<!-- Calc: [Cumulative %] = RUNNING_SUM(SUM([Count])) / TOTAL(SUM([Count])) -->
+
+<rows>([ds].[cnt:Issues:qk] + [ds].[usr:Cumulative %:qk])</rows>
+<cols>[ds].[none:Defect Type:nk]</cols>
+
+<sorts>
+  <!-- Sort bars descending by count -->
+  <sort class='aggregate' column='[ds].[none:Defect Type:nk]'
+        direction='descending' using='[ds].[cnt:Issues:qk]' />
+</sorts>
+
+<panes>
+  <!-- Primary: descending bars -->
+  <pane>
+    <mark class='Bar' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='mark-color' value='#4e79a7' />
+      </style-rule>
+    </style>
+  </pane>
+
+  <!-- Secondary: cumulative % line -->
+  <pane id='1' y-axis-name='[ds].[usr:Cumulative %:qk]' y-index='1'>
+    <mark class='Line' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='mark-color' value='#e15759' />
+      </style-rule>
+    </style>
+  </pane>
+</panes>
+```
+
+#### Lollipop Chart
+
+A dual-axis chart: the primary pane uses `GanttBar` marks as the stems (thin lines from zero to the value); the secondary pane uses `Circle` marks as the dots at the top. Both panes share the same measure so their axes can be synchronized.
+
+```xml
+<rows>([ds].[sum:Revenue:qk] + [ds].[sum:Revenue:qk])</rows>
+<cols>[ds].[none:Category:nk]</cols>
+
+<panes>
+  <!-- Primary: thin GanttBar stems from zero -->
+  <pane>
+    <mark class='GanttBar' />
+    <style>
+      <style-rule element='mark'>
+        <format attr='size'       value='0.05' />   <!-- very thin -->
+        <format attr='mark-color' value='#4e79a7' />
+      </style-rule>
+    </style>
+  </pane>
+
+  <!-- Secondary: circle dots at the value, synchronized -->
+  <pane id='1' y-axis-name='[ds].[sum:Revenue:qk]' y-index='1'>
+    <mark class='Circle' />
+    <encodings>
+      <color column='[ds].[none:Category:nk]' />
+    </encodings>
+    <style>
+      <style-rule element='mark'>
+        <format attr='size' value='0.6' />
+      </style-rule>
+    </style>
+  </pane>
+</panes>
+
+<!-- Synchronize axes so stems and dots line up -->
+<style>
+  <style-rule element='axis'>
+    <encoding attr='space' field='[ds].[sum:Revenue:qk]'
+              field-type='quantitative' synchronized='true' type='space' />
+  </style-rule>
+</style>
+```
+
+---
+
+### Advanced: computed chart types
+
+Some chart types are not native Tableau mark primitives. They are built from standard marks combined with calculated fields that pre-compute the geometry.
+
+#### Radar / Spider Chart
+
+Tableau has no native radar mark. A radar chart is built by:
+1. Creating a calculated field for each axis's **angle** using `SIN`/`COS` and the metric index
+2. Computing X and Y coordinates per metric per data point
+3. Using `Line` marks on a scatter plot (measures on both axes) with a `<path>` encoding to connect the dots in order
+
+```xml
+<!-- Required calculated fields:
+  [Axis Index]   = index of the metric (0, 1, 2, … n-1)
+  [Angle]        = 2 * PI() * [Axis Index] / [Total Axes]
+  [Scaled Value] = [Raw Value] / [Max Value]   -- normalize to 0..1
+  [X]            = [Scaled Value] * SIN([Angle])
+  [Y]            = [Scaled Value] * COS([Angle])
+  [Path Order]   = [Axis Index]  -- controls line segment order
+-->
+
+<rows>[ds].[usr:Y:qk]</rows>
+<cols>[ds].[usr:X:qk]</cols>
+
+<pane>
+  <mark class='Line' />
+  <encodings>
+    <color  column='[ds].[none:Entity:nk]' />
+    <path   column='[ds].[none:Path Order:ok]' />   <!-- connects dots in order -->
+    <detail column='[ds].[none:Metric Name:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='line-interpolation' value='linear' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+#### Sankey Diagram
+
+A Sankey is built by generating Bezier curve sample points as a data source. The workflow:
+1. Create a calculated field for `T` (parameter 0 → 1 across ~50 sample points)
+2. Compute X and Y positions of the curve using cubic Bezier interpolation
+3. Use `Line` marks with a `<path>` encoding that orders the sample points
+
+```xml
+<!-- Required calculated fields:
+  [T]           = parameter or INDEX() / 50
+  [Source X]    = 0
+  [Target X]    = 1
+  [Source Y]    = band center of the source node
+  [Target Y]    = band center of the target node
+  [Curve X]     = [Source X] * (1-T)^3 + 3*(T/3)*(1-T)^2 + ... Bezier interpolation
+  [Curve Y]     = [Source Y] * (1-T) + [Target Y] * T  (simplified)
+  [Path ID]     = WINDOW_SUM(MAX([Flow ID]))  -- groups points per flow
+-->
+
+<rows>[ds].[usr:Curve Y:qk]</rows>
+<cols>[ds].[usr:Curve X:qk]</cols>
+
+<pane>
+  <mark class='Line' />
+  <encodings>
+    <color   column='[ds].[none:Source Node:nk]' />
+    <path    column='[ds].[none:T:ok]' />
+    <detail  column='[ds].[none:Path ID:nk]' />
+    <size    column='[ds].[sum:Flow Volume:qk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <format attr='mark-transparency' value='150' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+> Sankey diagrams require the underlying data source to be pre-expanded with one row per curve sample point, typically done outside Tableau (in Python, SQL, or a Hyper prep flow) before ingestion.
+
+#### Motion Chart
+
+Any mark type combined with the **Pages shelf**. The Pages shelf is stored as a `<pages>` element inside `<view>`, alongside `<rows>` and `<cols>`. Tableau renders a slider/animation control for the page field.
+
+```xml
+<view>
+  <datasource-dependencies datasource='...' />
+  <pages>
+    <!-- Field on the Pages shelf — usually a date or sequential dimension -->
+    <column>[ds].[none:Year:ok]</column>
+  </pages>
+  <filter .../>
+  <rows>[ds].[sum:Revenue:qk]</rows>
+  <cols>[ds].[sum:Units:qk]</cols>
+</view>
+
+<pane>
+  <mark class='Circle' />
+  <encodings>
+    <color  column='[ds].[none:Region:nk]' />
+    <size   column='[ds].[sum:Population:qk]' />
+    <detail column='[ds].[none:Country:nk]' />
+  </encodings>
+</pane>
+```
+
+The `<pages>` element contains a `<column>` child whose text is the field reference. Tableau steps through each distinct value of the pages field as a separate "frame" of the animation.
+
+---
 
 These rules govern how the pieces documented above fit together. Tableau XML is **not** free-form: each element has required parents, siblings that must appear in a fixed order, and encoding combinations that are only valid for specific mark types. Violating these rules produces a workbook that Tableau will either silently ignore or refuse to render.
 
