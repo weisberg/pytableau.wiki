@@ -22,7 +22,8 @@ All patterns in this page are derived from the real-world sample workbooks in `s
 12. [Dashboard zones](#dashboard-zones)
 13. [Dashboard actions](#dashboard-actions)
 14. [Color palettes](#color-palettes)
-15. [Reading and mutating with pytableau](#reading-and-mutating-with-pytableau)
+15. [Composition rules — how the pieces fit together](#composition-rules)
+16. [Reading and mutating with pytableau](#reading-and-mutating-with-pytableau)
 
 ---
 
@@ -836,7 +837,355 @@ wb.save_as("branded.twbx")
 
 ---
 
-## Reading and mutating with pytableau
+## Composition rules
+
+These rules govern how the pieces documented above fit together. Tableau XML is **not** free-form: each element has required parents, siblings that must appear in a fixed order, and encoding combinations that are only valid for specific mark types. Violating these rules produces a workbook that Tableau will either silently ignore or refuse to render.
+
+---
+
+### Rule 1 — Worksheet nesting order is strict
+
+Every worksheet follows this exact nesting path with no exceptions:
+
+```
+<worksheet>
+  └── <table>
+        ├── <view>             ← shelves, filters, sorts live here
+        │     ├── <datasource-dependencies>
+        │     ├── <filter>...  ← filters BEFORE sorts
+        │     ├── <sort>...    ← sorts AFTER filters
+        │     ├── <rows>
+        │     └── <cols>
+        ├── <style>            ← worksheet-level style rules (optional)
+        └── <panes>
+              └── <pane>...   ← at least one pane always required
+```
+
+Placing a `<filter>` outside `<view>`, or swapping `<rows>` above `<panes>`, produces a workbook Tableau cannot parse correctly. When building XML from scratch, always follow this order.
+
+---
+
+### Rule 2 — Every worksheet needs at least one pane; the primary pane has no `id`
+
+```xml
+<!-- Minimal valid worksheet — primary pane, no id -->
+<panes>
+  <pane>
+    <view><breakdown value='auto' /></view>
+    <mark class='Automatic' />
+  </pane>
+</panes>
+```
+
+Secondary panes are numbered starting at `1`. Pane order in the XML determines rendering order (later panes draw on top):
+
+```xml
+<panes>
+  <pane>               <!-- primary: id omitted → rendered first -->
+    <mark class='Area' />
+  </pane>
+  <pane id='1'>        <!-- secondary: drawn on top of primary -->
+    <mark class='Line' />
+  </pane>
+</panes>
+```
+
+---
+
+### Rule 3 — Mark type determines which encodings and shelves are valid
+
+Not all encodings are valid with all mark types. The constraints observed across the sample workbooks:
+
+| Mark | Rows/Cols | `<color>` | `<size>` | `<text>` | `<wedge-size>` | `<geometry>` | `<shape>` |
+|---|---|---|---|---|---|---|---|
+| `Bar` | At least one non-empty | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `Line` | At least one non-empty | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `Area` | At least one non-empty | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| `Circle` | Both non-empty (scatter) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `Pie` | Rows empty, Cols has measure | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| `Text` | Either or both empty | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| `Shape` | Either or both | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ |
+| `GanttBar` | Both non-empty | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `Multipolygon` | Lat (rows) + Lon (cols) | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
+| `Automatic` | Any | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+
+**Hard constraints:**
+- `<wedge-size>` is only valid inside a Pie pane. Tableau ignores it on any other mark type.
+- `<geometry>` is only valid with `Multipolygon`. It requires `Latitude (generated)` on Rows and `Longitude (generated)` on Cols.
+- `<shape>` encoding is only meaningful with `Shape` marks; on other marks the shape attribute in `<style-rule>` is used instead.
+- Pie charts use an empty `<rows />` and put the measure on `<cols>`. The color encoding determines the pie segments.
+
+---
+
+### Rule 4 — Dual-axis panes are linked by `y-axis-name`, not by position
+
+For a dual-axis chart, both the Rows shelf and the secondary panes must agree on the field name:
+
+```xml
+<!-- Rows: two measures -->
+<rows>([federated.abc].[sum:Revenue:qk] + [federated.abc].[sum:Profit:qk])</rows>
+
+<panes>
+  <!-- Primary pane — no y-axis-name; implicitly owns first measure -->
+  <pane>
+    <mark class='Bar' />
+    <encodings><color column='[federated.abc].[none:Region:nk]' /></encodings>
+  </pane>
+
+  <!-- Secondary pane — y-axis-name MUST exactly match the second rows measure -->
+  <pane id='1'
+        y-axis-name='[federated.abc].[sum:Profit:qk]'
+        y-index='1'>
+    <mark class='Line' />
+  </pane>
+</panes>
+```
+
+If `y-axis-name` doesn't exactly match the field reference string on the Rows shelf, Tableau silently falls back to the primary axis — both panes end up on the same axis.
+
+---
+
+### Rule 5 — Encoding color vs. style-rule color: encoding wins
+
+When both are present, the `<encodings><color>` field-based mapping takes precedence over the static `<style-rule element='mark'><format attr='mark-color'>` value:
+
+```xml
+<pane>
+  <mark class='Bar' />
+  <encodings>
+    <!-- This wins — bars are colored by Region -->
+    <color column='[federated.abc].[none:Region:nk]' />
+  </encodings>
+  <style>
+    <style-rule element='mark'>
+      <!-- This is ignored when a color encoding is present -->
+      <format attr='mark-color' value='#4e79a7' />
+    </style-rule>
+  </style>
+</pane>
+```
+
+Use `mark-color` in `<style-rule>` only when there is **no** `<color>` encoding. Use the encoding when color should vary by data.
+
+---
+
+### Rule 6 — Pane-level styles override worksheet-level styles
+
+Style rules can appear at two levels:
+
+```xml
+<table>
+  <view>...</view>
+
+  <!-- Worksheet-level: applies to all panes -->
+  <style>
+    <style-rule element='gridline'>
+      <format attr='line-visibility' scope='rows' value='off' />
+    </style-rule>
+  </style>
+
+  <panes>
+    <pane>
+      <mark class='Bar' />
+      <!-- Pane-level: overrides the worksheet-level rule for this pane only -->
+      <style>
+        <style-rule element='mark'>
+          <format attr='mark-color' value='#e15759' />
+        </style-rule>
+      </style>
+    </pane>
+  </panes>
+</table>
+```
+
+The full precedence chain (highest to lowest):
+
+1. Pane-level `<style>` inside `<pane>`
+2. Worksheet-level `<style>` inside `<table>` (but outside `<panes>`)
+3. Workbook-level `<preferences>` (fonts, color palettes)
+
+---
+
+### Rule 7 — Filters live inside `<view>` and apply to all panes
+
+Filters are scoped to the entire worksheet, not to individual panes. A filter placed inside `<view>` restricts what data all panes see:
+
+```xml
+<view>
+  <!-- Filters come before sorts and before rows/cols -->
+  <filter class='quantitative' column='...' included-values='in-range'>
+    <min>#2024-01-01#</min>
+    <max>#2024-12-31#</max>
+  </filter>
+  <sort class='aggregate' ... />
+  <rows>...</rows>
+  <cols>...</cols>
+</view>
+```
+
+Filters **can** reference fields that are not on any shelf — this is how "hidden" dimension filters work. The `context='true'` flag can appear on any filter type (not just dates) to make it a context filter that processes before LOD expressions.
+
+---
+
+### Rule 8 — Dashboard zone tree has a strict root and valid parent/child types
+
+The zone tree must always start with a single `layout-basic` root zone that spans the full canvas (`x=0, y=0, w=100000, h=100000`). Valid parent/child relationships:
+
+| Parent type | Valid child types |
+|---|---|
+| `layout-basic` | `layout-flow`, `layout-basic`, any leaf type |
+| `layout-flow` | `layout-flow`, `layout-basic`, any leaf type |
+| Any leaf type | ❌ Leaf zones cannot have children |
+
+**Leaf zone types** (no children allowed): `worksheet`, `title`, `text`, `color`, `filter`, `blank`
+
+**`layout-flow` param is required**: A `layout-flow` zone with no `param` attribute will be treated as vertical. Always set `param='horz'` or `param='vert'` explicitly.
+
+**Zone IDs must be unique** across the entire dashboard. Tableau uses IDs to track zone identity during interaction (selection, filtering). Duplicate IDs cause unpredictable behavior.
+
+---
+
+### Rule 9 — Dashboard actions must reference existing sheet and dashboard names
+
+Actions are not validated at parse time, but a filter or highlight action that references a non-existent source worksheet or target dashboard simply does nothing. The `name` attribute on `<action>` must be globally unique (Tableau generates GUIDs like `[Action1_6D1C83659B...`).
+
+The `<source>` element's `worksheet` attribute must exactly match a worksheet name that is actually placed in the dashboard as a zone:
+
+```xml
+<!-- This action will silently fail if "Old Sheet Name" is not a zone in the dashboard -->
+<source dashboard='Executive Summary' type='sheet' worksheet='Old Sheet Name' />
+```
+
+When renaming worksheets or reorganizing dashboards programmatically, always update action source/target references to match.
+
+---
+
+### Rule 10 — `<customized-tooltip>` and `<customized-label>` live inside `<pane>`, not `<encodings>`
+
+Tooltips and labels are pane-level, not encoding-level:
+
+```xml
+<pane>
+  <mark class='Bar' />
+  <encodings>
+    <color column='...' />
+    <tooltip column='...' />   <!-- field reference for automatic tooltip -->
+  </encodings>
+  <!-- Customized tooltip: replaces automatic; lives alongside encodings, not inside them -->
+  <customized-tooltip>
+    <formatted-text>
+      <run bold='true'><![CDATA[<[field_ref]>]]></run>
+    </formatted-text>
+  </customized-tooltip>
+</pane>
+```
+
+`<tooltip>` inside `<encodings>` adds a field to the automatic tooltip. `<customized-tooltip>` replaces the automatic tooltip entirely. Both can coexist in the same pane — the customized-tooltip takes effect if it has content.
+
+---
+
+### Putting it all together — a minimal bar chart from scratch
+
+```xml
+<worksheet name='Revenue by Region'>
+  <table>
+    <view>
+      <!-- 1. datasource dependency -->
+      <datasource-dependencies datasource='federated.abc'>
+        <column caption='Region'  datatype='string'  name='[Region]'  role='dimension' type='nominal' />
+        <column caption='Revenue' datatype='real'    name='[Revenue]' role='measure'   type='quantitative' />
+      </datasource-dependencies>
+
+      <!-- 2. filter (before rows/cols) -->
+      <filter class='categorical' column='[federated.abc].[none:Region:nk]'>
+        <groupfilter function='member' level='[none:Region:nk]' member='North' />
+      </filter>
+
+      <!-- 3. sort (after filters) -->
+      <sort class='aggregate'
+            column='[federated.abc].[none:Region:nk]'
+            direction='descending'
+            using='[federated.abc].[sum:Revenue:qk]' />
+
+      <!-- 4. shelves -->
+      <rows>[federated.abc].[none:Region:nk]</rows>
+      <cols>[federated.abc].[sum:Revenue:qk]</cols>
+    </view>
+
+    <!-- 5. worksheet-level style (optional) -->
+    <style>
+      <style-rule element='gridline'>
+        <format attr='line-visibility' scope='rows' value='off' />
+      </style-rule>
+    </style>
+
+    <!-- 6. panes (required) -->
+    <panes>
+      <pane>
+        <view><breakdown value='auto' /></view>
+        <mark class='Bar' />
+        <encodings>
+          <color column='[federated.abc].[none:Region:nk]' />
+          <tooltip column='[federated.abc].[sum:Revenue:qk]' />
+        </encodings>
+        <style>
+          <style-rule element='mark'>
+            <format attr='mark-labels-show' value='true' />
+          </style-rule>
+        </style>
+        <customized-tooltip>
+          <formatted-text>
+            <run fontcolor='#555555'>Region: </run>
+            <run bold='true'><![CDATA[<[federated.abc].[none:Region:nk]>]]></run>
+            <run>&#10;</run>
+            <run fontcolor='#555555'>Revenue: </run>
+            <run bold='true'><![CDATA[<[federated.abc].[sum:Revenue:qk]>]]></run>
+          </formatted-text>
+        </customized-tooltip>
+      </pane>
+    </panes>
+  </table>
+</worksheet>
+```
+
+---
+
+### Quick decision guide
+
+```
+What do I want to change?
+│
+├── Mark type (bar, line, pie…)
+│     └── Set <mark class='…'> inside the pane
+│         Check Rule 3 — some marks require specific shelf/encoding combos
+│
+├── Which field drives color/size/label
+│     └── Add/update <encodings><color column='…' /> etc. inside the pane
+│         Remember Rule 5 — encoding beats style-rule for color
+│
+├── Filter the data shown
+│     └── Add <filter> inside <view> (Rule 7)
+│         Can reference fields not on shelves
+│
+├── Static formatting (colors, fonts, gridlines)
+│     └── Add <style><style-rule element='…'>
+│         Inside <pane> for pane-only effect (Rule 6)
+│         Inside <table> for worksheet-wide effect
+│
+├── Custom tooltip or label text
+│     └── Add <customized-tooltip> or <customized-label> inside <pane> (Rule 10)
+│
+├── Dual-axis chart
+│     └── Put both measures on <rows>, add second <pane id='1'>
+│         with y-axis-name matching the second measure (Rule 4)
+│
+└── Dashboard layout
+      └── Zone tree: root layout-basic → layout-flow → leaf zones (Rule 8)
+          All zone IDs must be unique
+          Action source/target names must match actual worksheet names (Rule 9)
+```
+
+---
 
 ### Inspect worksheet visualization type
 
