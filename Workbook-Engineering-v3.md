@@ -1,10 +1,10 @@
 # Workbook Engineering v3 (unreleased)
 
-Development reference for [PR #117](https://github.com/weisberg/pytableau/pull/117), based on maintenance PR #116. Version 3.0 is awaiting developer review and is not published to PyPI.
+Development reference for [PR #117](https://github.com/weisberg/pytableau/pull/117), merged into `main` on October 2, 2026 after maintenance PR #116. Version 3.0 is not published to PyPI; Tableau rendering acceptance remains unverified.
 
 These APIs implement complete patches, scoped references, semantic checks, recoverable
 fleet migrations, typed extracts, and advanced authoring. Version 3.0 is unreleased;
-install this development checkout to use them. Core workflows require only `lxml`.
+install the current development checkout to use them. Core workflows require only `lxml`.
 Extract contracts require `pip install 'pytableau[hyper]'`.
 
 ## Changes when upgrading from 2.x
@@ -284,7 +284,7 @@ attributes are retained.
 `from_spec()` supports `relation`, `logical_tables`, `relationships`,
 `named_connections`, `dual_axis`, `panes`, `table_calculations`, `field_definitions`
 and `format`, alongside the existing basic spec keys. See the runnable
-[engineering example](https://github.com/weisberg/pytableau/blob/feature/workbook-engineering-v3/examples/12_workbook_engineering.py).
+[engineering example](https://github.com/weisberg/pytableau/blob/main/examples/12_workbook_engineering.py).
 
 ## Verification and acceptance boundary
 
@@ -298,4 +298,4 @@ Before a release, open generated joins/relationships, dual axes and quick calcul
 in the intended Tableau version, verify panes and calculations visually, and save/reopen
 there. A library XML round trip alone does not establish Tableau rendering acceptance.
 
-Detailed local results and platform limitations are recorded in the [validation report](https://github.com/weisberg/pytableau/blob/feature/workbook-engineering-v3/docs/engineering-validation.md).
+Detailed local results and platform limitations are recorded in the [validation report](https://github.com/weisberg/pytableau/blob/main/docs/engineering-validation.md).
