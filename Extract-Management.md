@@ -63,7 +63,7 @@ ds = wb.datasources["Sales Data"]
 df = pd.read_csv("fresh_data.csv")
 
 # Create the extract (writes .hyper file, attaches to datasource XML)
-ds.hyper.create(ds, df, table="Extract")
+ds.create_extract(df, table="Extract")
 
 # Save the packaged workbook (bundles the .hyper file)
 wb.save_as("report_with_extract.twbx")
@@ -85,7 +85,7 @@ ds = wb.datasources["Sales Data"]
 df = pd.read_csv("updated_data.csv")
 
 # Replace all existing data
-ds.hyper.refresh(ds, df, table="Extract")
+ds.refresh_extract(df, table="Extract")
 ```
 
 This overwrites the `.hyper` file but preserves the XML metadata (connection attributes, metadata-records).

@@ -60,7 +60,7 @@ print(summary)
 
 ```python
 # Default: all .twb and .twbx files (recursive)
-scanner = FleetScanner("./workbooks/", pattern="**/*.tw[bx]")
+scanner = FleetScanner("./workbooks/", pattern="**/*.twb*")
 
 # Only top-level .twbx
 scanner = FleetScanner("./workbooks/", pattern="*.twbx")
@@ -158,7 +158,7 @@ plan = (
 ```python
 plan.source_directory("./legacy/")       # required — directory to scan
 plan.output_directory("./migrated/")     # where to write outputs (default: same dir)
-plan.pattern("**/*.twbx")               # override glob (default: **/*.tw[bx])
+plan.pattern("**/*.twbx")               # override glob (default: **/*.twb*)
 plan.target_version("2024.3")           # pin source-build version attribute
 plan.swap_connections({"old": "new"})   # map old server → new server
 plan.rename_fields({"Old Name": "New"}) # map old caption → new caption

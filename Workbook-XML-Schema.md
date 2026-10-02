@@ -22,7 +22,7 @@ A reference for the internal XML structure of a Tableau `.twb` file. Understandi
 ```xml
 <?xml version='1.0' encoding='utf-8' ?>
 <workbook
-    source-build="2024.3.0"
+    source-build="20243.24.0912.0921"
     source-platform="mac"
     version="21.4"
     xmlns:user="http://www.tableausoftware.com/xml/user">
@@ -38,7 +38,7 @@ A reference for the internal XML structure of a Tableau `.twb` file. Understandi
 
 | Attribute | Meaning |
 |---|---|
-| `source-build` | Tableau Desktop version that last saved the file (e.g. `"2024.3.0"`) |
+| `source-build` | Tableau Desktop version that last saved the file (e.g. `"20243.24.0912.0921"`; the release prefix is `20243`) |
 | `source-platform` | `"mac"` or `"win"` |
 | `version` | Internal schema version number (e.g. `"21.4"`) — not the Desktop release year |
 

@@ -148,7 +148,7 @@ ds = wb.datasources["Sales Data"]
 df = pd.read_csv("fresh_data.csv")
 
 # Create extract (full replace)
-ds.hyper.create(ds, df)
+ds.create_extract(df)
 
 # Incremental upsert (DELETE matching rows + INSERT)
 ds.upsert_extract(df, key_columns=["order_id"])
@@ -249,10 +249,10 @@ If you open a `.twbx` and call `save_as("output.twb")`, the extract data is drop
 Tableau always writes `.twb` files as UTF-8. When reading with lxml, use `encoding="utf-8"` or let lxml auto-detect from the XML declaration.
 
 ### The `.twb` inside a `.twbx` has a relative path
-Inside a `.twbx`, connections reference extracts with `filename="Data/file.hyper"`. This relative path is resolved against the ZIP root, not the filesystem. pytableau handles this transparently.
+Inside a `.twbx`, connections reference extracts with `filename="Data/file.hyper"`. pytableau resolves this relative path against the active TWB directory in the extracted package; for the usual root-level TWB, that is the ZIP root. Nested TWBs can have their own adjacent Data directory.
 
 ### Tableau version attributes
-The `<workbook>` root element has `source-build` (e.g. `"2024.3.0"`) and `version` (e.g. `"21.4"`) attributes. The `version` is a Tableau-internal schema version number, not the Desktop release year. pytableau exposes `wb.version` which returns the `source-build` string.
+The `<workbook>` root element has `source-build` (e.g. `"20243.24.0912.0921"`) and `version` (e.g. `"21.4"`) attributes. The `version` is a Tableau-internal schema version number, not the Desktop release year. pytableau exposes `wb.version` as a normalized release such as `"2024.3"`, rather than the complete build string. Patch build timestamps vary; the release is encoded by the leading `20243`.
 
 ### Large `.twbx` files
 For very large `.twbx` files (>100 MB), extraction to a temp directory can be slow. Consider using `extract_asset()` to pull out only the `.hyper` file you need rather than unpacking the whole archive.
