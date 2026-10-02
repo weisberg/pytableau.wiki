@@ -13,7 +13,7 @@
 - **[Workbook XML Schema](Workbook-XML-Schema)** — Internal XML structure: datasources, fields, worksheets, dashboards
 - **[Visualization XML Reference](Visualization-XML-Reference)** — Marks, encodings, shelves, filters, styles, tooltips, dashboard zones, actions
 
-### Unreleased 3.0 development
+### Workbook engineering in 3.0
 - **[Workbook Engineering v3](Workbook-Engineering-v3)** — Native XML identities, complete patches/assets, compatibility capabilities, journal recovery, exact extract contracts and advanced authoring; rendering acceptance boundary
 
 ### Core API
@@ -85,4 +85,4 @@ wb.save_as("output.twbx")
 
 ## Version
 
-This wiki documents **pytableau v2.0.0+**. Python ≥ 3.11 required.
+This wiki documents **pytableau v3.0.0** and the core APIs inherited from 2.x. Python ≥ 3.11 required.

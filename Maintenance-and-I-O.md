@@ -1,6 +1,6 @@
 # Workbook I/O and maintenance guarantees
 
-**Upcoming 2.0.2 — unreleased.** These notes describe [PR #116](https://github.com/weisberg/pytableau/pull/116); the release awaits independent review and merge.
+**Included in pytableau 3.0.0.** These maintenance fixes from [PR #116](https://github.com/weisberg/pytableau/pull/116) were developed for an unpublished 2.0.2 cycle and shipped with the major release.
 
 ## Saving and packaging
 

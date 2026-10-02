@@ -1,10 +1,10 @@
-# Workbook Engineering v3 (unreleased)
+# Workbook Engineering v3
 
-Development reference for [PR #117](https://github.com/weisberg/pytableau/pull/117), merged into `main` on October 2, 2026 after maintenance PR #116. Version 3.0 is not published to PyPI; Tableau rendering acceptance remains unverified.
+Release reference for [pytableau 3.0.0](https://pypi.org/project/pytableau/3.0.0/), published on October 2, 2026. Includes engineering PR #117 and maintenance PR #116. Tableau rendering acceptance remains unverified.
 
 These APIs implement complete patches, scoped references, semantic checks, recoverable
-fleet migrations, typed extracts, and advanced authoring. Version 3.0 is unreleased;
-install the current development checkout to use them. Core workflows require only `lxml`.
+fleet migrations, typed extracts, and advanced authoring. Install with
+`pip install 'pytableau==3.0.0'`. Core workflows require only `lxml`.
 Extract contracts require `pip install 'pytableau[hyper]'`.
 
 ## Changes when upgrading from 2.x

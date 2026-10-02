@@ -1,6 +1,6 @@
 # Fleet Operations
 
-> For the unreleased 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
+> For the 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
 
 Scan, audit, migrate, and enforce compliance across entire directories of Tableau workbooks.
 

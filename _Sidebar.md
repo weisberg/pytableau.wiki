@@ -29,8 +29,8 @@
 ### Reference
 - [CLI Reference](CLI-Reference)
 - [Maintenance and Workbook I/O](Maintenance-and-I-O)
-- [Workbook Engineering v3 (unreleased)](Workbook-Engineering-v3)
+- [Workbook Engineering v3](Workbook-Engineering-v3)
 
 ---
 
-**v2.0** · [PyPI](https://pypi.org/project/pytableau/) · [Issues](https://github.com/weisberg/pytableau/issues)
+**v3.0** · [PyPI](https://pypi.org/project/pytableau/) · [Issues](https://github.com/weisberg/pytableau/issues)

@@ -1,6 +1,6 @@
 # Transactions and Agent Ergonomics
 
-> For the unreleased 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
+> For the 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
 
 Atomic multi-step mutations, discovery helpers, and structured receipts for AI agent integrations.
 

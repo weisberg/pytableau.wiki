@@ -1,6 +1,6 @@
 # Extract Management
 
-> For the unreleased 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
+> For the 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
 
 Creating, refreshing, and managing Tableau `.hyper` extract files with pytableau.
 
