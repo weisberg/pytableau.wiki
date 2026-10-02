@@ -29,6 +29,7 @@
 ### Reference
 - [CLI Reference](CLI-Reference)
 - [Maintenance and Workbook I/O](Maintenance-and-I-O)
+- [Workbook Engineering v3 (unreleased)](Workbook-Engineering-v3)
 
 ---
 

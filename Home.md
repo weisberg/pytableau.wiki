@@ -13,6 +13,9 @@
 - **[Workbook XML Schema](Workbook-XML-Schema)** — Internal XML structure: datasources, fields, worksheets, dashboards
 - **[Visualization XML Reference](Visualization-XML-Reference)** — Marks, encodings, shelves, filters, styles, tooltips, dashboard zones, actions
 
+### Unreleased 3.0 development
+- **[Workbook Engineering v3](Workbook-Engineering-v3)** — Native XML identities, complete patches/assets, compatibility capabilities, journal recovery, exact extract contracts and advanced authoring; rendering acceptance boundary
+
 ### Core API
 - **[Opening and Inspecting Workbooks](Opening-and-Inspecting-Workbooks)** — `Workbook.open()`, catalog, diff, complexity, lineage
 - **[Datasources and Connections](Datasources-and-Connections)** — Connections, fields, parameters, swap, rename

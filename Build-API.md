@@ -1,5 +1,7 @@
 # Build API
 
+> For the unreleased 3.0 APIs and changed transaction/compatibility contracts, see [Workbook Engineering v3](Workbook-Engineering-v3).
+
 Build complete Tableau workbooks programmatically — no Tableau Desktop required.
 
 ---
