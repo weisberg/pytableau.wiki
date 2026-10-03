@@ -27,6 +27,7 @@
 - [Transactions and Agent Ergonomics](Transactions-and-Agent-Ergonomics)
 
 ### Reference
+- [Roadmap](Roadmap)
 - [CLI Reference](CLI-Reference)
 - [Maintenance and Workbook I/O](Maintenance-and-I-O)
 - [Workbook Engineering v3](Workbook-Engineering-v3)

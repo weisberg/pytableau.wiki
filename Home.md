@@ -8,6 +8,9 @@
 
 ## Contents
 
+### Project planning
+- **[Roadmap](Roadmap)** — Released 3.0 baseline, 30 scoped work items, priorities, dependencies and five current horizons
+
 ### Formats & Structure
 - **[Tableau File Formats](Tableau-File-Formats)** — `.twb`, `.twbx`, `.hyper`, `.tds` explained
 - **[Workbook XML Schema](Workbook-XML-Schema)** — Internal XML structure: datasources, fields, worksheets, dashboards
