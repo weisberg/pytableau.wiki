@@ -5,8 +5,8 @@ Updated October 3, 2026. Released baseline: **3.0.0**.
 The [roadmap overview #146](https://github.com/weisberg/pytableau/issues/146) tracks
 30 scoped work items with measurable acceptance, dependencies, priorities and limits.
 The canonical repository documentation is in [PR #147](https://github.com/weisberg/pytableau/pull/147),
-with the [complete plan](https://github.com/weisberg/pytableau/blob/docs/comprehensive-roadmap/docs/roadmap.md)
-and [machine-readable manifest](https://github.com/weisberg/pytableau/blob/docs/comprehensive-roadmap/docs/roadmap.json).
+with a commit-pinned [complete plan](https://github.com/weisberg/pytableau/blob/ca15eec12e6466bf3999a41cc059a3e2bb0c0a0c/docs/roadmap.md)
+and [machine-readable manifest](https://github.com/weisberg/pytableau/blob/ca15eec12e6466bf3999a41cc059a3e2bb0c0a0c/docs/roadmap.json).
 The PR is subject to the repository's developer-review/merge procedure. This wiki page
 is a navigation summary; the linked plan and issues hold the detailed scope.
 
